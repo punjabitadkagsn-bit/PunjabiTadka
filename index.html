@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Punjabi Tadka order app</title>
+<meta name="claude:search" content="Punjabi Tadka restaurant food ordering demo app in Hindi. Customers pick dishes and order, track a simulated delivery, while delivery and owner screens update order status. Maroon and gold menu style.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* phone-width single column: header, role tabs, content */
+:root{--bg:#fbf4e6;--card:#fffdf8;--fg:#35130f;--mute:#7d5a50;--red:#8c141c;--gold:#e8a623;--line:#ead9b8;--on:#fff6e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d0d0b;--card:#2b1512;--fg:#f8ead0;--mute:#c5a590;--red:#a8222b;--line:#4c2a22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d0d0b;--card:#2b1512;--fg:#f8ead0;--mute:#c5a590;--red:#a8222b;--line:#4c2a22;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding-block:12px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--red);color:var(--on);border:2px solid var(--gold);border-radius:14px;padding:12px;text-align:center}
+h1{margin:0;font-size:28px;color:var(--gold)}h2{font-size:17px;margin:16px 0 8px}
+nav,.chips{display:flex;gap:6px;margin-block:10px}.chips{flex-wrap:wrap}
+button,input,textarea,.file{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+button{cursor:pointer}nav button{flex:1}
+button.on,.main{background:var(--red);color:var(--on);border-color:var(--gold)}
+input,textarea{width:100%;box-sizing:border-box;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.mute{color:var(--mute);font-size:13px}.b{display:flex;gap:6px;flex-wrap:wrap}.total{font-weight:700;font-size:17px}
+.owner{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pic{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--gold);display:grid;place-items:center;font-size:30px}
+svg{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));text-align:center}
+</style>
+</head>
+<body style="margin:0">
+<main>
+<header><h1>पंजाबी तड़का</h1><div>स्वाद ऐसा, जो दिल जीत जाए!</div></header>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<div id="bar" class="bar" hidden></div>
+<script>
+const M={
+"नॉन-वेज":["तरी चिकन,300,550","बटर चिकन,400,700","कढ़ाई चिकन,400,700","चिकन चिल्ली,400,750","लेमन चिकन,300,550","चिकन टिक्का,300,550","तंदूरी चिकन,350,600","KFC चिकन,400,750","अफ़गानी चिकन,350,600","मटन बनवाई,250,450","मछली पकोड़े,500,900","KFC मछली,550,1000"],
+"वेज":["पनीर चिल्ली,180,250","KFC पनीर,180,220","पनीर पकोड़े,170,200","सोया चाप,120,240","पनीर टिक्का,300,500","सेव भाजी,70,120","पनीर भुर्जी,80,150","दाल मखनी,70,120","कढ़ाई पनीर,0,250","दही फ़्राई,70,120"],
+"फ़ास्ट फ़ूड":["रेड सॉस पास्ता,80,120","व्हाइट सॉस पास्ता,100,150","मैगी,0,100","चाऊमीन,70,120","नमकीन चाट,60,120","मसाला पापड़,0,120","फ्रेंच फ्राइज,40,80"],
+"अंडा":["अंडा करी,200,400","अंडा भुर्जी,60,120","ऑमलेट,50,100"],
+"रोटी-लस्सी":["पंजाबी लस्सी (मीठी),0,30","पंजाबी लस्सी (नमकीन),0,30","तंदूरी रोटी,0,10","तवा रोटी,0,10","बटर रोटी,0,15","नान,0,20","प्याज रोटी,0,25"]};
+const FEE=50,STEPS=["नया ऑर्डर","खाना बन रहा है","रास्ते में","पहुँच गया"];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let tab="c",cat="नॉन-वेज",cart={},form={n:"",p:"",a:""},pos=0;
+let users=load("pt_u",{}),me=null,signup=false;
+let orders=load("pt_o",[]),own=load("pt_own",{n:"",p:"",img:""});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=()=>Object.values(cart).reduce((t,i)=>t+i.pr*i.q,0);
+function add(k,pr,d){const i=cart[k]||(cart[k]={pr,q:0});i.q+=d;if(i.q<=0)delete cart[k];render()}
+function ownerCard(){return `<div class="card owner">${own.img?`<img class="pic" src="${esc(own.img)}" alt="मालिक">`:'<div class="pic">👨‍🍳</div>'}<div><b>${esc(own.n||"मालिक का नाम")}</b><div>${esc(own.p||"नंबर अभी नहीं डाला")}</div>${own.p?'<button onclick="copy()" id="cp">नंबर कॉपी करें</button>':""}</div></div>`}
+function copy(){const b=$("cp");navigator.clipboard.writeText(own.p).then(()=>b.textContent="कॉपी हो गया",()=>b.textContent="नंबर दबाकर कॉपी करें")}
+function map(o){const x=30+260*pos,y=130-90*pos;return o.s<2?"":`<svg viewBox="0 0 320 160" role="img" aria-label="डेमो नक्शा"><path d="M30 130L290 40" stroke="var(--gold)" stroke-width="5" stroke-dasharray="9 6" fill="none"/><text x="14" y="152" font-size="22">🏪</text><text x="280" y="34" font-size="22">🏠</text><text id="bike" x="${x-14}" y="${y}" font-size="28">🛵</text></svg><div class="mute">यह डेमो लोकेशन है, असली GPS नहीं</div>`}
+const lines=o=>o.items.map(i=>`<div>${esc(i[0])} × ${i[1]}</div>`).join("");
+function card(o,btn){return `<div class="card"><b>ऑर्डर #${o.id}</b> · ${STEPS[o.s]}${lines(o)}<div class="total">कुल ₹${o.t} (कैश)</div>${btn?`<div>${esc(o.n)} · ${esc(o.p)}<br>${esc(o.a)}</div>${btn}`:map(o)}</div>`}
+function step(id){const o=orders.find(o=>o.id===id);o.s++;if(o.s===2)pos=0;save("pt_o",orders);render()}
+function order(){
+ if(!sum())return;
+ if(!form.n.trim()||!/^\d{10}$/.test(form.p)||!form.a.trim()){$("err").textContent="नाम, 10 अंकों का मोबाइल नंबर और पूरा पता भरें";return}
+ orders.unshift({id:orders.length+101,s:0,t:sum()+FEE,...form,u:me,items:Object.entries(cart).map(([k,i])=>[k,i.q])});
+ cart={};save("pt_o",orders);render();$("track").scrollIntoView()}
+function setOwn(k,v){own[k]=v;save("pt_own",own)}
+function photo(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=200;const s=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,200,200);setOwn("img",c.toDataURL("image/jpeg",.8));render()};im.src=r.result};r.readAsDataURL(f)}
+async function hash(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const hasOwner=()=>Object.values(users).some(u=>u.r==="o");
+async function makeUser(id,pw,r){id=id.trim().toLowerCase();if(!id||pw.length<6)return"ID और कम से कम 6 अक्षर का पासवर्ड भरें";if(users["@"+id])return"यह ID पहले से बनी है";users["@"+id]={r,h:await hash(id+":"+pw)};save("pt_u",users);return""}
+function enter(id){me=id;tab=users["@"+id].r;cart={};form={n:"",p:"",a:""};render()}
+async function auth(){const id=$("uid").value.trim().toLowerCase(),pw=$("pw").value;
+ if(!hasOwner()||signup){const e=await makeUser(id,pw,hasOwner()?"c":"o");if(e){$("err").textContent=e;return}signup=false;enter(id);return}
+ const u=users["@"+id];if(!u||u.h!==await hash(id+":"+pw)){$("err").textContent="ID या पासवर्ड गलत है";return}enter(id)}
+async function addRider(){const e=await makeUser($("rid").value,$("rpw").value,"d");$("rmsg").textContent=e||"डिलीवरी ID बन गई";if(!e){$("rid").value=$("rpw").value=""}}
+function loginPage(){const first=!hasOwner();return `<h2>${first?"पहली बार: मालिक की ID बनाएँ":signup?"नया ग्राहक खाता":"लॉगिन"}</h2><input id="uid" placeholder="ID" aria-label="ID" autocapitalize="none"><input id="pw" type="password" placeholder="पासवर्ड" aria-label="पासवर्ड"><div id="err" role="alert"></div><button class="main" style="width:100%" onclick="auth()">${first||signup?"खाता बनाएँ":"लॉगिन करें"}</button>${first?"":`<p><button onclick="signup=!signup;render()">${signup?"लॉगिन पर वापस":"नया ग्राहक? खाता बनाएँ"}</button></p>`}`}
+function render(){
+ if(!me){$("nav").innerHTML="";$("view").innerHTML=loginPage();$("bar").hidden=true;return}
+ $("nav").innerHTML=`<span style="flex:1">${esc(me)}</span><button onclick="me=null;render()">लॉगआउट</button>`;
+ let h="";
+ if(tab==="c"){
+  h=ownerCard()+`<div class="chips">${Object.keys(M).map(c=>`<button class="${c===cat?"on":""}" onclick="cat='${c}';render()">${c}</button>`).join("")}</div>`;
+  h+=M[cat].map(s=>{const [n,a,b]=s.split(",");const l=cat==="अंडा"?["2 अंडा","4 अंडा"]:["हाफ","फुल"];
+   const btn=(pr,size)=>{if(!+pr)return"";const k=size?`${n} (${size})`:n,q=cart[k]?.q;return q?`<span class="b"><button onclick="add('${k}',${pr},-1)" aria-label="${k} कम करें">−</button><span>${size} ×${q}</span><button onclick="add('${k}',${pr},1)" aria-label="${k} और">+</button></span>`:`<button onclick="add('${k}',${pr},1)">${size} ₹${pr} +</button>`};
+   return `<div class="row"><b>${n}</b><span class="b">${btn(a,l[0])}${btn(b,cat==="रोटी-लस्सी"||!+a?"":l[1])}</span></div>`}).join("");
+  if(sum()){h+=`<h2 id="cart">आपका ऑर्डर</h2><div class="card">${Object.entries(cart).map(([k,i])=>`<div class="row"><span>${k} × ${i.q}</span><span>₹${i.pr*i.q}</span></div>`).join("")}<div class="row"><span>डिलीवरी चार्ज</span><span>₹${FEE}</span></div><div class="row total"><span>कुल</span><span>₹${sum()+FEE}</span></div></div>`
+   +[["n","आपका नाम"],["p","मोबाइल नंबर"],["a","पूरा पता"]].map(([k,t])=>`<input id="f${k}" placeholder="${t}" aria-label="${t}" ${k==="p"?'inputmode="numeric" maxlength="10"':""} value="${esc(form[k])}" oninput="form.${k}=this.value">`).join("")
+   +`<div id="err" role="alert"></div><button class="main" style="width:100%" onclick="order()">ऑर्डर करें (कैश ऑन डिलीवरी)</button>`}
+  h+=`<h2 id="track">मेरे ऑर्डर</h2>`+(orders.filter(o=>o.u===me).map(o=>card(o)).join("")||'<div class="mute">अभी कोई ऑर्डर नहीं</div>');
+ }else if(tab==="d"){
+  const l=orders.filter(o=>o.s===1||o.s===2);
+  h="<h2>डिलीवरी वाले ऑर्डर</h2>"+(l.map(o=>card(o,`<button class="main" onclick="step(${o.id})">${o.s===1?"खाना उठा लिया":"डिलीवर हो गया"}</button>`+map(o))).join("")||'<div class="mute">मालिक के ऑर्डर स्वीकार करने पर यहाँ दिखेगा</div>');
+ }else{
+  h=`<h2>मालिक की जानकारी</h2>${ownerCard()}<input id="on" placeholder="मालिक का नाम" aria-label="मालिक का नाम" value="${esc(own.n)}" onchange="setOwn('n',this.value);render()"><input id="op" inputmode="tel" placeholder="मालिक का मोबाइल नंबर" aria-label="मालिक का नंबर" value="${esc(own.p)}" onchange="setOwn('p',this.value);render()"><label>मालिक की फोटो चुनें<input id="oi" type="file" accept="image/*" onchange="photo(this.files[0])"></label><h2>डिलीवरी वाले की ID बनाएँ</h2><input id="rid" placeholder="ID" aria-label="डिलीवरी ID" autocapitalize="none"><input id="rpw" type="password" placeholder="पासवर्ड" aria-label="डिलीवरी पासवर्ड"><div id="rmsg" role="alert"></div><button onclick="addRider()">ID बनाएँ</button><h2>सभी ऑर्डर</h2>`
+  +(orders.map(o=>card(o,o.s===0?`<button class="main" onclick="step(${o.id})">ऑर्डर स्वीकार करें</button>`:"<span></span>")).join("")||'<div class="mute">अभी कोई ऑर्डर नहीं</div>');
+ }
+ $("view").innerHTML=h;
+ $("bar").hidden=!(tab==="c"&&sum());
+ $("bar").innerHTML=`<button class="main" onclick="$('cart').scrollIntoView()">ऑर्डर देखें · ₹${sum()+FEE} (डिलीवरी सहित)</button>`;
+}
+setInterval(()=>{if(!orders.some(o=>o.s===2))return;pos=pos>=1?1:pos+.02;const b=$("bike");if(b){b.setAttribute("x",16+260*pos);b.setAttribute("y",130-90*pos)}},500);
+render();
+</script>
+</body>
+</html>
