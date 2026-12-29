@@ -19,6 +19,7 @@ jobs:
         run: |
           mkdir www
           cp index.html www/
+          cp photos.js www/ 2>/dev/null || true
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init "Punjabi Tadka" com.punjabitadka.app --web-dir www
