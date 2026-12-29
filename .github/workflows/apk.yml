@@ -23,6 +23,9 @@ jobs:
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init "Punjabi Tadka" com.punjabitadka.app --web-dir www
           npx cap add android
+      - name: Location permission
+        run: |
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" /><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /></manifest>#' android/app/src/main/AndroidManifest.xml
       - name: App icon
         run: |
           RES=android/app/src/main/res
