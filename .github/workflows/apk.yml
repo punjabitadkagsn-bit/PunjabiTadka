@@ -28,6 +28,9 @@ jobs:
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" /><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /></manifest>#' android/app/src/main/AndroidManifest.xml
       - name: App icon
         run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          test -f icon.png
           RES=android/app/src/main/res
           rm -rf $RES/mipmap-anydpi-v26
           for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
