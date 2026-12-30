@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "84695099434",
+    "project_id": "punjabitadkagharsana",
+    "storage_bucket": "punjabitadkagharsana.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:84695099434:android:179bfc06c8833d28687b53",
+        "android_client_info": {
+          "package_name": "com.punjabitadka.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAr_0tKccDtLwkXF9Z6LCa9ykCHOl5G5Kg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:84695099434:android:2d2feadc4334e590687b53",
+        "android_client_info": {
+          "package_name": "com.punjabitadka.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAr_0tKccDtLwkXF9Z6LCa9ykCHOl5G5Kg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
