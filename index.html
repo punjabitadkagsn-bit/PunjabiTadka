@@ -282,7 +282,7 @@ function drop(){$("drop").hidden=!$("drop").hidden}
 function pick(k){openTab(k)}
 function logout(){$("drop").hidden=true;me=null;screen="welcome";render()}
 function drawMenu(){$("dots").hidden=!me||tab==="d";if(!me){$("drop").hidden=true;return}
- const list=tab==="c"?[["menu","मेनू"],["cart","कार्ट"],["orders","मेरे ऑर्डर"],["acc","ID / पासवर्ड"],["about","हमारे बारे में"],["share","ऐप शेयर करें"],["help","मदद"],["update","ऐप अपडेट"]]:tabs,cur=tab==="c"?ctab:atab;
+ const list=tab==="c"?[["menu","मेनू"],["cart","कार्ट"],["orders","मेरे ऑर्डर"],["acc","खाता / पासवर्ड"],["about","हमारे बारे में"],["share","ऐप शेयर करें"],["help","मदद"],["update","ऐप अपडेट"]]:tabs,cur=tab==="c"?ctab:atab;
  $("drop").innerHTML=list.map(([k,t])=>`<button class="${cur===k?"on":""}" onclick="pick('${k}')">${t}</button>`).join("")+'<button onclick="logout()">लॉगआउट</button>'}
 const ICON={"नॉन-वेज":"🍗","वेज":"🥗","फ़ास्ट फ़ूड":"🍔","अंडा":"🥚","रोटी-लस्सी":"🫓"};
 let sel={c:"नॉन-वेज",i:0,z:1,q:1};
@@ -364,7 +364,7 @@ render();translate();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // ---- Firebase server ----
-const FB={apiKey:"AIzaSyAcmhpIZjTdxMljGc6abr104XzxMxpbxXI",authDomain:"punjabitadkagharsana.firebaseapp.com",projectId:"punjabitadkagharsana",storageBucket:"punjabitadkagharsana.firebasestorage.app",messagingSenderId:"84695099434",appId:"1:84695099434:web:1b784ab91afd8662687b53"};
+const FB={apiKey:"AIzaSyAcmhpIZjTdxMljGc6abr1O4XzxMxpbxXI",authDomain:"punjabitadkagharsana.firebaseapp.com",projectId:"punjabitadkagharsana",storageBucket:"punjabitadkagharsana.firebasestorage.app",messagingSenderId:"84695099434",appId:"1:84695099434:web:1b784ab91afd8662687b53"};
 const OWNER="malik@punjabitadka.app",mail=id=>id.includes("@")?id:id+"@punjabitadka.app";
 let au=null,db=null,uid=null,busy=false,unsubs=[],seen={},photoSeen={},cfgReady=false,riders={},watch=null,lastPos=0,loginErr="",pendingDraw=false,actx=null;
 try{const app=firebase.initializeApp(FB,"pt-"+APP);au=app.auth();db=app.firestore()}catch(e){loginErr="सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें"}
@@ -420,8 +420,8 @@ hasOwner=()=>true;
 function begin(id,profile){const role=profile.r;uid=au.currentUser.uid;users={};users["@"+id]={r:role,info:profile.info||{}};orders=[];seen={};photoSeen={};myPh={};cfgReady=false;enter(id);listen(role)}
 function stop(){unsubs.forEach(f=>f());unsubs=[];if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}uid=null;orders=[];riders={};cart={}}
 async function profileOf(user){if(APP==="a"&&user.email===OWNER)return{r:"o"};const s=await db.collection("users").doc(user.uid).get();if(!s.exists)return null;const p=s.data();return (APP==="c"?p.r==="c":p.r==="d")?p:null}
-auth=async function(){const id=$("uid").value.trim().toLowerCase(),pw=$("pw").value,err=t=>{const e=$("err");if(e){e.textContent=t;translate()}};
- if(!au)return err(loginErr);if(!/^[a-z0-9._@-]{3,60}$/.test(id))return err("ID में सिर्फ़ अंग्रेज़ी अक्षर, अंक, . _ - लिखें (कम से कम 3)");if(pw.length<6)return err("पासवर्ड कम से कम 6 अक्षर का रखें");
+auth=async function(){const signup=APP==="c"&&screen==="new",id=$(signup?"sp":"uid").value.trim().toLowerCase(),pw=$("pw").value,err=t=>{const e=$("err");if(e){e.textContent=t;translate()}};
+ if(!au)return err(loginErr);if(signup&&!/^\d{10}$/.test(id))return err("10 अंकों का मोबाइल नंबर भरें");if(!/^[a-z0-9._@-]{3,60}$/.test(id))return err("ID में सिर्फ़ अंग्रेज़ी अक्षर, अंक, . _ - लिखें (कम से कम 3)");if(pw.length<6)return err("पासवर्ड कम से कम 6 अक्षर का रखें");
  let info=null;if(APP==="c"&&screen==="new"){const n=$("sn").value.trim(),ph=$("sp").value.trim(),ad=$("sa").value.trim();if(!n||!/^\d{10}$/.test(ph)||!ad)return err("नाम, 10 अंकों का मोबाइल नंबर और पूरा पता भरें");info={n,p:ph,a:ad}}
  busy=true;try{let user;
   if(info){if(mail(id)===OWNER)throw{code:"auth/email-already-in-use"};
@@ -430,7 +430,7 @@ auth=async function(){const id=$("uid").value.trim().toLowerCase(),pw=$("pw").va
    await db.collection("users").doc(user.uid).set({id,r:"c",info})}
   else user=(await au.signInWithEmailAndPassword(mail(id),pw)).user;
   const p=await profileOf(user);if(!p){await au.signOut();return err("ID या पासवर्ड गलत है")}begin(id,p)}
- catch(e){err(authText(e))}finally{busy=false}};
+ catch(e){err(signup&&e.code==="auth/email-already-in-use"?"इस नंबर से खाता पहले से है, लॉगिन करें":authText(e))}finally{busy=false}};
 logout=function(){$("drop").hidden=true;stop();me=null;screen="welcome";render();au&&au.signOut()};
 changePw=async function(){const o=$("old").value,w=$("new").value,msg=t=>{$("pmsg").textContent=t;translate()};if(w.length<6)return msg("नया पासवर्ड कम से कम 6 अक्षर का रखें");
  try{const u=au.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o));await u.updatePassword(w);$("old").value=$("new").value="";msg("पासवर्ड बदल गया")}catch(e){msg(authText(e))}};
@@ -445,7 +445,10 @@ addRider=async function(){const id=$("rid").value.trim().toLowerCase(),pw=$("rpw
 riderList=()=>`<div class="card"><h2>डिलीवरी ID की सूची</h2>${Object.entries(riders).map(([k,n])=>`<div class="row"><b>${esc(n)}</b><button onclick="delRider('${esc(k)}')">${riderAsk===k?"पक्का हटाएँ?":"ID हटाएँ"}</button></div>`).join("")||'<div class="mute">अभी कोई डिलीवरी ID नहीं</div>'}</div>`;
 delRider=function(k){if(riderAsk!==k){riderAsk=k;return render()}riderAsk="";db.collection("users").doc(k).delete().catch(fail)};
 
-Object.assign(EN,{"सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें": "Could not reach the server. Turn on internet and reopen", "सर्वर ने अनुमति नहीं दी। Firestore Rules जाँचें": "Server denied access. Check Firestore Rules", "सर्वर पर सेव नहीं हुआ। इंटरनेट जाँचें": "Not saved on server. Check internet", "इंटरनेट जाँचें": "Check your internet", "ऑर्डर रेस्टोरेंट को पहुँच गया": "Order reached the restaurant", "नया ऑर्डर आया है": "New order received", "आपके ऑर्डर का स्टेटस बदला है": "Your order status changed", "लोकेशन की अनुमति दें, तभी ग्राहक को दिखेगी": "Allow location so the customer can see it", "डिलीवरी वाले की live लोकेशन": "Delivery person's live location"});
+if(APP==="c"){const page=loginPage;loginPage=()=>{const box=document.createElement("div");box.innerHTML=page();const u=box.querySelector("#uid");
+ if(u){if(screen==="new")u.remove();else{u.placeholder="मोबाइल नंबर";u.setAttribute("aria-label","मोबाइल नंबर");u.setAttribute("inputmode","numeric")}}return box.innerHTML};
+ const acc=account;account=()=>acc().replace("मेरी ID","मेरा खाता").replace("<span>ID</span>","<span>मोबाइल नंबर</span>")}
+Object.assign(EN,{"10 अंकों का मोबाइल नंबर भरें": "Enter a 10-digit mobile number", "इस नंबर से खाता पहले से है, लॉगिन करें": "This number already has an account, please log in", "मेरा खाता": "My account", "खाता / पासवर्ड": "Account / Password", "सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें": "Could not reach the server. Turn on internet and reopen", "सर्वर ने अनुमति नहीं दी। Firestore Rules जाँचें": "Server denied access. Check Firestore Rules", "सर्वर पर सेव नहीं हुआ। इंटरनेट जाँचें": "Not saved on server. Check internet", "इंटरनेट जाँचें": "Check your internet", "ऑर्डर रेस्टोरेंट को पहुँच गया": "Order reached the restaurant", "नया ऑर्डर आया है": "New order received", "आपके ऑर्डर का स्टेटस बदला है": "Your order status changed", "लोकेशन की अनुमति दें, तभी ग्राहक को दिखेगी": "Allow location so the customer can see it", "डिलीवरी वाले की live लोकेशन": "Delivery person's live location"});
 if(au)au.onAuthStateChanged(async user=>{if(!user){if(me&&!busy){stop();me=null;render()}return}if(busy||me)return;
  try{const p=await profileOf(user);if(p&&!busy&&!me)begin(user.email.endsWith("@punjabitadka.app")?user.email.split("@")[0]:user.email,p)}catch(e){note_(authText(e))}});
 render();translate();
