@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -19,6 +21,7 @@ jobs:
         run: |
           mkdir www
           cp index.html www/
+          sed -i 's/const APPVER="web"/const APPVER="${{ github.run_number }}"/' www/index.html
           cp photos.js www/ 2>/dev/null || true
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
@@ -40,9 +43,21 @@ jobs:
               convert icon.png -resize ${p#*:}x${p#*:} $d/$f.png
             done
           done
+      - name: Version and signing key
+        env:
+          KEY: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/' android/app/build.gradle
+          test -n "$KEY" || { echo "KEYSTORE_B64 secret missing"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KEY" | base64 -d > ~/.android/debug.keystore
       - name: Build
         run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: PunjabiTadka-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v${{ github.run_number }} android/app/build/outputs/apk/debug/app-debug.apk --title "Version ${{ github.run_number }}" --notes "Punjabi Tadka app" --latest
