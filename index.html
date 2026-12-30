@@ -76,6 +76,7 @@ body{background:var(--bg)!important}header{background:#fff!important;color:var(-
 textarea{width:100%;box-sizing:border-box;margin-bottom:8px}.pill{border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-decoration:none;color:var(--fg);background:var(--card);margin-top:6px}
 #printarea{display:none}@media print{body>*:not(#printarea){display:none!important}body{background:#fff!important}#printarea{display:block;color:#000;max-width:300px}}
 body.auth header,body.auth #nav{display:none}body.auth main{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 60px);padding-block:20px}body.auth #langbox{order:9;text-align:center!important;margin-top:16px}body.auth .biglogo{width:150px;height:150px}body.auth h2{text-align:center;border:0;padding:0}body.auth .card{padding:20px}.biglogo,header img{clip-path:circle(48%)}body.auth #view>p button{width:100%}
+#ordfail{position:fixed;z-index:31;left:16px;right:16px;bottom:100px;max-width:448px;margin:auto;background:#b3261e;color:#fff;border-radius:14px;padding:16px;text-align:center;font-weight:700}.now{font-size:18px;font-weight:700;color:#2e7d46}.now.off{color:#b3261e}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 12px}.steps span{font-size:11px;text-align:center;border-top:5px solid var(--line);padding-top:4px;color:var(--mute)}.steps .done{border-color:#57b06d;color:var(--fg);font-weight:700}.live{display:block;width:100%;text-align:left;margin-bottom:8px;border:2px solid #57b06d}
 #cloudmsg{position:fixed;z-index:30;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));max-width:448px;margin:auto;background:#17211b;color:#fff;border-radius:14px;padding:12px 16px;text-align:center}
 </style>
 </head>
@@ -243,7 +244,7 @@ function admin(){
   h+=[["आज के ऑर्डर",t.length],["नए (स्वीकार करने बाकी)",orders.filter(o=>o.s===0).length],["आज डिलीवर हुए",done.length],["आज की कमाई (डिलीवरी सहित)","₹"+done.reduce((x,o)=>x+o.t,0)]].map(([k,v])=>`<div class="card row"><span>${k}</span><span class="total">${v}</span></div>`).join("")}
  if(atab==="orders")h+=orderPage();
  if(atab==="menu")h+=`<input placeholder="इस सूची में आइटम खोजें" aria-label="आइटम खोजें" oninput="findItem(this.value)">`+`<div class="chips">${Object.keys(M).map(c=>`<button class="${c===cat?"on":""}" onclick="cat='${c}';render()">${c}</button>`).join("")}</div>`+M[cat].map((x,i)=>{const[n,a,b]=x.split(",");const f=(j,v,l)=>+v?`<label>${l} ₹<input type="number" min="1" style="width:90px" value="${v}" onchange="setPrice('${cat}',${i},${j},this.value)"></label>`:"";
-  return `<div class="row mrow" data-n="${n} ${EN[n]||""}"><b>${n}</b><button onclick="toggle('${n}')">${off[n]?"बंद है":"चालू है"}</button><span class="b">${f(1,a,cat==="अंडा"?"2 अंडा":"हाफ")}${f(2,b,cat==="अंडा"?"4 अंडा":"फुल")}</span>${photoCtl(n,cat,i)}<button onclick="delItem('${cat}',${i})">${delAsk===n?"पक्का हटाएँ?":"आइटम हटाएँ"}</button></div>`}).join("");
+  return `<div class="row mrow" data-n="${n} ${EN[n]||""}"><b>${n}</b>${renameCtl(n,cat,i)}<button onclick="toggle('${n}')">${off[n]?"बंद है":"चालू है"}</button><span class="b">${f(1,a,cat==="अंडा"?"2 अंडा":"हाफ")}${f(2,b,cat==="अंडा"?"4 अंडा":"फुल")}</span>${photoCtl(n,cat,i)}<button onclick="delItem('${cat}',${i})">${delAsk===n?"पक्का हटाएँ?":"आइटम हटाएँ"}</button></div>`}).join("");
  if(atab==="menu")h+='<div class="card"><h2>नया आइटम जोड़ें</h2><input id="iname" placeholder="आइटम का नाम" aria-label="आइटम का नाम"><input id="ihalf" type="number" min="0" placeholder="हाफ दाम (न हो तो खाली)" aria-label="हाफ दाम"><input id="ifull" type="number" min="1" placeholder="फुल दाम" aria-label="फुल दाम"><div id="imsg" role="alert"></div><button class="main" onclick="addItem()">जोड़ें</button></div>';
  if(atab==="report")h+=report();
  if(atab==="update")h+=updateBox();
@@ -273,7 +274,8 @@ function mapBox(l){return `${window.Capacitor?"":`<iframe class="gmap" title="ma
 function locBox(){return `<div class="card"><button onclick="locate()">📍 ${loc?"लोकेशन दोबारा लें":"मेरी current लोकेशन लें"}</button><div id="lmsg" role="alert"></div>${loc?`<div class="mute">सटीकता: लगभग ${acc} मीटर${acc>100?"। लोकेशन कमज़ोर है, खुली जगह पर दोबारा लें":""}</div>`+mapBox(loc):""}</div>`}
 const APPVER="web";
 const APK_URL="https://github.com/punjabitadkagsn-bit/PunjabiTadka/releases/latest/download/app-debug.apk";
-function updateBox(){return `<div class="card"><h2>ऐप अपडेट</h2><div class="mute">वर्ज़न: ${APPVER}</div>${window.Capacitor?`<a class="call" href="${APK_URL}" target="_blank" rel="noopener">⬇️ नया ऐप डाउनलोड करें</a><div class="mute">डाउनलोड के बाद फ़ाइल खोलकर Install दबाएँ</div>`:`<button class="main" onclick="location.reload()">ऐप अपडेट करें</button>`}</div>`}
+const live=location.hostname.endsWith("github.io");
+function updateBox(){return `<div class="card"><h2>ऐप अपडेट</h2>${live||!window.Capacitor?`<button class="main" onclick="location.replace(location.pathname+'?v='+Date.now())">ऐप अपडेट करें</button>`:`<a class="call" href="${APK_URL}" target="_blank" rel="noopener">⬇️ नया ऐप डाउनलोड करें</a><div class="mute">डाउनलोड के बाद फ़ाइल खोलकर Install दबाएँ</div>`}</div>`}
 function account(){return `<div class="card"><h2>मेरी ID</h2><div class="row"><span>ID</span><b>${esc(me)}</b></div><h2>पासवर्ड बदलें</h2><input id="old" type="password" placeholder="पुराना पासवर्ड" aria-label="पुराना पासवर्ड"><input id="new" type="password" placeholder="नया पासवर्ड" aria-label="नया पासवर्ड"><div id="pmsg" role="alert"></div><button class="main" onclick="changePw()">पासवर्ड बदलें</button></div>`}
 async function changePw(){const u=users["@"+me],o=$("old").value,w=$("new").value,msg=t=>$("pmsg").textContent=t;
  if(u.h!==await hash(me+":"+o))return msg("पुराना पासवर्ड गलत है");if(w.length<6)return msg("नया पासवर्ड कम से कम 6 अक्षर का रखें");u.h=await hash(me+":"+w);save("pt_u",users);$("old").value=$("new").value="";msg("पासवर्ड बदल गया")}
@@ -367,7 +369,7 @@ render();translate();
 const FB={apiKey:"AIzaSyAcmhpIZjTdxMljGc6abr1O4XzxMxpbxXI",authDomain:"punjabitadkagharsana.firebaseapp.com",projectId:"punjabitadkagharsana",storageBucket:"punjabitadkagharsana.firebasestorage.app",messagingSenderId:"84695099434",appId:"1:84695099434:web:1b784ab91afd8662687b53"};
 const OWNER="malik@punjabitadka.app",mail=id=>id.includes("@")?id:id+"@punjabitadka.app";
 let au=null,db=null,uid=null,busy=false,unsubs=[],seen={},photoSeen={},cfgReady=false,riders={},watch=null,lastPos=0,loginErr="",pendingDraw=false,actx=null;
-try{const app=firebase.initializeApp(FB,"pt-"+APP);au=app.auth();db=app.firestore()}catch(e){loginErr="सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें"}
+try{const app=firebase.initializeApp(FB,"pt-"+APP);au=app.auth();db=app.firestore();db.enablePersistence&&db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){loginErr="सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें"}
 orders=[];users={};myPh={};try{localStorage.removeItem("pt_o")}catch(e){}
 const clone=x=>JSON.parse(JSON.stringify(x));
 function note_(t){const e=$("cloudmsg")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"cloudmsg"}));e.textContent=t;e.hidden=false;translate();clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,6000)}
@@ -384,9 +386,21 @@ function toDoc(o){const d=clone(o);delete d.doc;d.items=o.items.map(i=>({k:i[0],
 function fromDoc(id,d){return{...d,doc:id,id:num(d.id),ref:d.ref?num(d.ref):undefined,s:Math.min(4,num(d.s)),t:num(d.t),fee:num(d.fee),disc:num(d.disc),ts:num(d.ts),n:String(d.n||""),p:String(d.p||""),a:String(d.a||""),note:String(d.note||""),utr:String(d.utr||""),time:String(d.time||""),loc:pt(d.loc),rider:pt(d.rider),items:(d.items||[]).map(i=>[String(i.k),num(i.q),num(i.p)])}}
 nextId=()=>Math.floor(Date.now()/100)%10000000;
 function pushOrders(){if(!uid)return;for(const o of orders){
- if(!o.doc){o.doc=db.collection("orders").doc().id;o.uid=uid;const d=toDoc(o);seen[o.doc]=d;db.collection("orders").doc(o.doc).set(d).then(()=>note_("ऑर्डर रेस्टोरेंट को पहुँच गया")).catch(fail);continue}
+ if(!o.doc){o.doc=db.collection("orders").doc().id;o.uid=uid;const d=toDoc(o);seen[o.doc]=d;db.collection("orders").doc(o.doc).set(d).then(()=>note_("ऑर्डर रेस्टोरेंट को पहुँच गया")).catch(e=>rejected(o,e));continue}
  const d=toDoc(o),old=seen[o.doc]||{},ch={};for(const k in d)if(JSON.stringify(d[k])!==JSON.stringify(old[k]))ch[k]=d[k];
  if(Object.keys(ch).length){seen[o.doc]=d;db.collection("orders").doc(o.doc).update(ch).catch(fail)}}}
+
+function rejected(o,e){orders=orders.filter(x=>x.doc!==o.doc);delete seen[o.doc];draw();
+ const b=document.body.appendChild(Object.assign(document.createElement("div"),{id:"ordfail"}));b.textContent="❌ ऑर्डर रेस्टोरेंट तक नहीं पहुँचा। रेस्टोरेंट को कॉल करें: "+own.p+" ("+((e&&e.code)||e)+") — बंद करने के लिए दबाएँ";b.onclick=()=>b.remove();translate()}
+
+// customer: ring when the restaurant confirms, also if it happened while the app was closed
+let chimeDue=false;
+function chime(){try{actx=actx||new AudioContext();actx.resume();if(actx.state!=="running")chimeDue=true;[523,659,784,1047].forEach((f,i)=>{const o=actx.createOscillator();o.frequency.value=f;o.connect(actx.destination);o.start(actx.currentTime+i*.18);o.stop(actx.currentTime+i*.18+.16)});navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
+addEventListener("click",()=>{if(chimeDue){chimeDue=false;chime()}});
+const WORDS=["ऑर्डर भेज दिया","कन्फर्म, खाना बन रहा है","रास्ते में","पहुँच गया","कैंसल"];
+function watchStatus(list){const known=load("pt_st",{});let msg="";for(const o of list){const old=known[o.doc];
+  if(old!==undefined&&old!==o.s)msg=old===0&&o.s>0&&o.s<4?`✅ आपका ऑर्डर #${o.id} कन्फर्म हो गया`:`ऑर्डर #${o.id}: ${WORDS[o.s]}`;known[o.doc]=o.s}
+ save("pt_st",known);if(msg){chime();note_(msg)}}
 
 // shared settings and photos: only the owner writes them
 const isOwner=()=>APP==="a"&&tab==="o";
@@ -405,8 +419,8 @@ function listen(role){
  unsubs.push(query.onSnapshot(q=>{const before=Object.fromEntries(orders.filter(o=>o.doc).map(o=>[o.doc,o.s])),list=[];
   q.forEach(d=>{const o=fromDoc(d.id,d.data());seen[d.id]=toDoc(o);if(role==="c")o.u=me;list.push(o)});orders=list.sort((a,b)=>b.ts-a.ts);
   if(!first){if(role==="o"&&list.some(o=>o.s===0&&!(o.doc in before))){beep();note_("🔔 नया ऑर्डर आया है")}
-   if(role==="c"&&list.some(o=>o.doc in before&&before[o.doc]!==o.s)){beep();note_("आपके ऑर्डर का स्टेटस बदला है")}}
-  first=false;if(role==="d")track();draw()},fail));
+}
+  first=false;if(role==="c")watchStatus(orders);if(role==="d")track();draw()},fail));
  if(role==="o")unsubs.push(db.collection("users").where("r","==","d").onSnapshot(q=>{riders={};q.forEach(d=>riders[d.id]=String(d.data().id));draw()},fail))}
 
 // delivery person's live location while an order is on the way (app must stay open)
@@ -448,7 +462,16 @@ delRider=function(k){if(riderAsk!==k){riderAsk=k;return render()}riderAsk="";db.
 if(APP==="c"){const page=loginPage;loginPage=()=>{const box=document.createElement("div");box.innerHTML=page();const u=box.querySelector("#uid");
  if(u){if(screen==="new")u.remove();else{u.placeholder="मोबाइल नंबर";u.setAttribute("aria-label","मोबाइल नंबर");u.setAttribute("inputmode","numeric")}}return box.innerHTML};
  const acc=account;account=()=>acc().replace("मेरी ID","मेरा खाता").replace("<span>ID</span>","<span>मोबाइल नंबर</span>")}
-Object.assign(EN,{"10 अंकों का मोबाइल नंबर भरें": "Enter a 10-digit mobile number", "इस नंबर से खाता पहले से है, लॉगिन करें": "This number already has an account, please log in", "मेरा खाता": "My account", "खाता / पासवर्ड": "Account / Password", "सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें": "Could not reach the server. Turn on internet and reopen", "सर्वर ने अनुमति नहीं दी। Firestore Rules जाँचें": "Server denied access. Check Firestore Rules", "सर्वर पर सेव नहीं हुआ। इंटरनेट जाँचें": "Not saved on server. Check internet", "इंटरनेट जाँचें": "Check your internet", "ऑर्डर रेस्टोरेंट को पहुँच गया": "Order reached the restaurant", "नया ऑर्डर आया है": "New order received", "आपके ऑर्डर का स्टेटस बदला है": "Your order status changed", "लोकेशन की अनुमति दें, तभी ग्राहक को दिखेगी": "Allow location so the customer can see it", "डिलीवरी वाले की live लोकेशन": "Delivery person's live location"});
+let renaming="";
+renameCtl=(n,c,i)=>renaming===n?`<span class="ph"><input id="rn" value="${esc(n)}" aria-label="नया नाम" style="margin:0;flex:1;width:auto"><button class="main" onclick="renameSave('${c}',${i})">सेव करें</button><button onclick="renaming='';render()">रहने दें</button><span id="rnmsg" role="alert"></span></span>`:`<button onclick="renaming='${n}';render()">✏️ नाम बदलें</button>`;
+function renameSave(c,i){const x=M[c][i].split(","),old=x[0],n=$("rn").value.replace(/[,'"<>`\\]/g,"").trim();
+ if(!n)return $("rnmsg").textContent="नाम खाली नहीं रख सकते";if(n!==old&&Object.values(M).some(l=>l.some(y=>y.split(",")[0]===n)))return $("rnmsg").textContent="यह नाम पहले से है";
+ renaming="";if(n!==old){const pic=photo4(old);x[0]=n;M[c][i]=x.join(",");if(off[old]){off[n]=true;delete off[old];save("pt_off",off)}if(pic){myPh[n]=pic;myPh[old]="";save("pt_ph",myPh)}save("pt_m",M)}render()}
+if(APP==="c"){const plain=card;card=(o,btn)=>{const html=plain(o,btn);if(btn)return html;
+  const bar=o.s===4?`<div class="now off">❌ ऑर्डर कैंसल हो गया</div>`:`<div class="now">${WORDS[o.s]}</div><div class="steps">${["भेजा","कन्फर्म","रास्ते में","पहुँचा"].map((t,i)=>`<span class="${i<=o.s?"done":""}">${t}</span>`).join("")}</div>`;
+  return html.replace('<div class="card">','<div class="card">'+bar)};
+ const home_=homePage;homePage=()=>orders.filter(o=>o.s<3).slice(0,3).map(o=>`<button class="live" onclick="openTab('orders')">🛵 ऑर्डर #${o.id}: <b>${WORDS[o.s]}</b> ›</button>`).join("")+home_()}
+Object.assign(EN,{"नया नाम": "New name", "सेव करें": "Save", "रहने दें": "Cancel", "नाम बदलें": "Rename", "नाम खाली नहीं रख सकते": "Name cannot be empty", "ऑर्डर रेस्टोरेंट तक नहीं पहुँचा। रेस्टोरेंट को कॉल करें:": "Order did not reach the restaurant. Call:", "बंद करने के लिए दबाएँ": "tap to close", "आपका ऑर्डर": "Your order", "कन्फर्म हो गया": "is confirmed", "ऑर्डर भेज दिया": "Order sent", "कन्फर्म, खाना बन रहा है": "Confirmed, being prepared", "ऑर्डर कैंसल हो गया": "Order cancelled", "भेजा": "Sent", "कन्फर्म": "Confirmed", "पहुँचा": "Delivered", "10 अंकों का मोबाइल नंबर भरें": "Enter a 10-digit mobile number", "इस नंबर से खाता पहले से है, लॉगिन करें": "This number already has an account, please log in", "मेरा खाता": "My account", "खाता / पासवर्ड": "Account / Password", "सर्वर से जुड़ नहीं पाया। इंटरनेट चालू करके ऐप दोबारा खोलें": "Could not reach the server. Turn on internet and reopen", "सर्वर ने अनुमति नहीं दी। Firestore Rules जाँचें": "Server denied access. Check Firestore Rules", "सर्वर पर सेव नहीं हुआ। इंटरनेट जाँचें": "Not saved on server. Check internet", "इंटरनेट जाँचें": "Check your internet", "ऑर्डर रेस्टोरेंट को पहुँच गया": "Order reached the restaurant", "नया ऑर्डर आया है": "New order received", "आपके ऑर्डर का स्टेटस बदला है": "Your order status changed", "लोकेशन की अनुमति दें, तभी ग्राहक को दिखेगी": "Allow location so the customer can see it", "डिलीवरी वाले की live लोकेशन": "Delivery person's live location"});
 if(au)au.onAuthStateChanged(async user=>{if(!user){if(me&&!busy){stop();me=null;render()}return}if(busy||me)return;
  try{const p=await profileOf(user);if(p&&!busy&&!me)begin(user.email.endsWith("@punjabitadka.app")?user.email.split("@")[0]:user.email,p)}catch(e){note_(authText(e))}});
 render();translate();
