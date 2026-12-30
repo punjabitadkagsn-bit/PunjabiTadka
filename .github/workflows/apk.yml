@@ -11,7 +11,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - file: PunjabiTadka.apk
+          - file: app-debug.apk
             name: Punjabi Tadka
             id: com.punjabitadka.app
             url: https://punjabitadkagsn-bit.github.io/PunjabiTadka/
