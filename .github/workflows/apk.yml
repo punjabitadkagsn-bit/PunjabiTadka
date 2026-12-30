@@ -24,7 +24,7 @@ jobs:
           sed -i 's/const APPVER="web"/const APPVER="${{ github.run_number }}"/' www/index.html
           cp photos.js www/ 2>/dev/null || true
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
           npx cap init "Punjabi Tadka" com.punjabitadka.app --web-dir www
           echo '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>इंटरनेट नहीं है</h2><p>इंटरनेट चालू करें</p><button onclick="location.replace(&quot;https://punjabitadkagsn-bit.github.io/PunjabiTadka/&quot;)">दोबारा कोशिश करें</button>' > www/offline.html
           node -e 'const f="capacitor.config.json",c=require("./"+f);c.server={url:"https://punjabitadkagsn-bit.github.io/PunjabiTadka/",errorPath:"offline.html"};require("fs").writeFileSync(f,JSON.stringify(c))'
