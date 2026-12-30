@@ -8,6 +8,17 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - file: PunjabiTadka.apk
+            name: Punjabi Tadka
+            id: com.punjabitadka.app
+            url: https://punjabitadkagsn-bit.github.io/PunjabiTadka/
+          - file: PunjabiTadkaAdmin.apk
+            name: PT Admin
+            id: com.punjabitadka.admin
+            url: https://punjabitadkagsn-bit.github.io/PunjabiTadkaAdmin/admin.html
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,20 +29,29 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Prepare app
+        env:
+          APP_NAME: ${{ matrix.name }}
+          APP_ID: ${{ matrix.id }}
+          APP_URL: ${{ matrix.url }}
         run: |
           mkdir www
           cp index.html www/
-          sed -i 's/const APPVER="web"/const APPVER="${{ github.run_number }}"/' www/index.html
-          cp photos.js www/ 2>/dev/null || true
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
-          npx cap init "Punjabi Tadka" com.punjabitadka.app --web-dir www
-          echo '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>इंटरनेट नहीं है</h2><p>इंटरनेट चालू करें</p><button onclick="location.replace(&quot;https://punjabitadkagsn-bit.github.io/PunjabiTadka/&quot;)">दोबारा कोशिश करें</button>' > www/offline.html
-          node -e 'const f="capacitor.config.json",c=require("./"+f);c.server={url:"https://punjabitadkagsn-bit.github.io/PunjabiTadka/",errorPath:"offline.html"};require("fs").writeFileSync(f,JSON.stringify(c))'
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 @capacitor/push-notifications@7 @capgo/capacitor-native-biometric@7
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir www
+          echo '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>इंटरनेट नहीं है</h2><p>इंटरनेट चालू करें</p><button onclick="location.replace(&quot;'"$APP_URL"'&quot;)">दोबारा कोशिश करें</button>' > www/offline.html
+          node -e 'const f="capacitor.config.json",c=require("./"+f);c.server={url:process.env.APP_URL,errorPath:"offline.html"};require("fs").writeFileSync(f,JSON.stringify(c))'
           npx cap add android
-      - name: Location permission
+          test -f google-services.json || { echo "google-services.json missing in repo"; exit 1; }
+          cp google-services.json android/app/google-services.json
+      - name: Permissions
         run: |
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" /><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /></manifest>#' android/app/src/main/AndroidManifest.xml
+          M=android/app/src/main/AndroidManifest.xml
+          P=""
+          for p in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION USE_BIOMETRIC; do P="$P<uses-permission android:name=\"android.permission.$p\" />"; done
+          if [ "${{ matrix.id }}" = "com.punjabitadka.admin" ]; then P="$P<uses-permission android:name=\"android.permission.CAMERA\" /><uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />"; fi
+          sed -i "s#</manifest>#$P</manifest>#" $M
+          sed -i 's#android:allowBackup="true"#android:allowBackup="false"#' $M
       - name: App icon
         run: |
           sudo apt-get update
@@ -49,17 +69,29 @@ jobs:
         env:
           KEY: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/' android/app/build.gradle
+          G=android/app/build.gradle
+          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/' $G
+          sed -i '/buildTypes {/,/}/ s/release {/release {\n            signingConfig signingConfigs.debug/' $G
           test -n "$KEY" || { echo "KEYSTORE_B64 secret missing"; exit 1; }
           mkdir -p ~/.android
           echo "$KEY" | base64 -d > ~/.android/debug.keystore
       - name: Build
-        run: cd android && ./gradlew assembleDebug
+        run: |
+          cd android && ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "../${{ matrix.file }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: PunjabiTadka-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish download link
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish download links
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v${{ github.run_number }} android/app/build/outputs/apk/debug/app-debug.apk --title "Version ${{ github.run_number }}" --notes "Punjabi Tadka app" --latest
+          GH_REPO: ${{ github.repository }}
+        run: gh release create v${{ github.run_number }} app-debug.apk PunjabiTadkaAdmin.apk --title "Version ${{ github.run_number }}" --notes "Punjabi Tadka apps" --latest
